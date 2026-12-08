@@ -1,0 +1,14 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+coverage/
+.env
+*.db
+*.sqlite
+private_words.csv
+private_words.xlsx
+private_*.csv
+private_*.xlsx
+data/
+uploads/

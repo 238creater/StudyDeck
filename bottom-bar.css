@@ -1,0 +1,41 @@
+body.lab-renderer-active {
+  --lab-safe-top: env(safe-area-inset-top, 0px);
+  --lab-safe-right: env(safe-area-inset-right, 0px);
+  --lab-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --lab-safe-left: env(safe-area-inset-left, 0px);
+  --app-dock-bottom: calc(var(--lab-safe-bottom) + var(--lab-dock-distance, 12px));
+}
+
+body.lab-renderer-active.app-nav-active .app-shell {
+  padding-bottom: calc(var(--lab-safe-bottom) + var(--lab-dock-room));
+}
+
+body.lab-renderer-active.app-nav-active:has(#setup-screen.is-active) .app-shell {
+  padding-bottom: calc(var(--lab-safe-bottom) + var(--lab-dock-room) + var(--app-dock-start-height, 72px));
+}
+
+body.challenge-active .lab-glass-dock :is(.lab-glass-lens, .lab-glass-lens-inside, .lab-glass-lens-outside) {
+  --lab-base-tint: #efc79f;
+  --lab-edge-rgb: 211 143 85;
+  --lab-shadow-rgb: 109 62 31;
+}
+
+body.challenge-active .lab-glass-dock #app-bottom-nav {
+  --lab-active-ink: var(--glass-active-ink);
+}
+
+body.word-list-keyboard-open :is(.lab-glass-dock, #app-bottom-nav, #word-list-selection-bar) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body.lab-live-page-backdrop :is(#detail-settings-screen, #learning-record-screen).is-active {
+    animation-name: screen-slide-in;
+  }
+}
+
+@keyframes screen-slide-in {
+  from { transform: translateY(10px) scale(0.992); }
+  to { transform: translateY(0) scale(1); }
+}

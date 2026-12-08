@@ -1,0 +1,400 @@
+:root {
+  --home-motion-ease: cubic-bezier(0.22, 0.65, 0.27, 1);
+  --range-close-duration: 240ms;
+  --study-overlay-open-duration: 340ms;
+  --study-dock-fade-duration: 180ms;
+  --home-card-padding: 16px;
+  --home-control-gap: 12px;
+  --home-page-light: #eaf4ff;
+  --home-page-challenge: #f1dfc4;
+  --home-page-color: var(--home-page-light);
+  --home-theme-duration: 380ms;
+}
+
+:root[data-home-theme="challenge"] {
+  --home-page-color: var(--home-page-challenge);
+}
+
+/* Keep the document canvas in sync with the home background at the viewport edges. */
+:root:where(:not(:has(body.lab-preview))) {
+  background-color: var(--bg);
+}
+
+:root[data-home-theme]:where(:not(:has(body.lab-preview))) {
+  background-color: var(--home-page-color);
+  transition: background-color var(--home-theme-duration) ease-in-out;
+}
+
+#setup-screen.is-active {
+  animation: none;
+  overflow-anchor: auto;
+}
+
+#setup-screen .settings-block {
+  animation: none;
+  padding: var(--home-card-padding);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+body:has(#setup-screen.is-active) {
+  --home-button-duration: 210ms;
+  --home-panel-color: #f8fbff;
+  --home-panel-border: #c7daee;
+  --home-control-color: #eef6ff;
+  --home-control-ink: #193b5b;
+  --home-accent: #2866d2;
+  --home-accent-ink: #fff;
+  background-color: var(--home-page-color);
+  background-image: linear-gradient(165deg, rgb(255 255 255 / 0.7), transparent 45%);
+  transition: background-color var(--home-theme-duration) ease-in-out, color var(--home-theme-duration) ease-in-out;
+}
+
+body.challenge-active:has(#setup-screen.is-active) {
+  --home-panel-color: #fff3df;
+  --home-panel-border: #d8b58c;
+  --home-control-color: #fbedd8;
+  --home-control-ink: #563d2b;
+  --home-accent: #965026;
+}
+
+body:has(#setup-screen.is-active) #setup-screen :is(.settings-block, .range-summary-card) {
+  background-color: var(--home-panel-color);
+  background-image: linear-gradient(155deg, rgb(255 255 255 / 0.48), transparent 72%);
+  border-color: var(--home-panel-border);
+  transition: background-color var(--home-theme-duration) ease-in-out, border-color var(--home-theme-duration) ease-in-out, color var(--home-theme-duration) ease-in-out;
+}
+
+body:has(#setup-screen.is-active) #setup-screen :is(.mode-button, .secondary-button, .primary-button) {
+  background-color: var(--home-control-color);
+  background-image: linear-gradient(145deg, rgb(255 255 255 / 0.17), transparent 65%);
+  border-color: var(--home-panel-border);
+  color: var(--home-control-ink);
+  transition: background-color var(--home-theme-duration) ease-in-out, border-color var(--home-theme-duration) ease-in-out, color var(--home-theme-duration) ease-in-out, transform var(--home-button-duration) var(--home-motion-ease);
+}
+
+body:has(#setup-screen.is-active) #setup-screen :is(.mode-button.is-selected, .primary-button) {
+  background-color: var(--home-accent);
+  border-color: var(--home-accent);
+  color: var(--home-accent-ink);
+}
+
+.home-settings {
+  gap: var(--home-control-gap);
+}
+
+:is(#setup-screen, #floating-start-bar, .study-overlay, #favorite-preset-dialog) button {
+  transition: transform var(--home-button-duration, 210ms) var(--home-motion-ease);
+}
+
+:is(#setup-screen, #floating-start-bar, .study-overlay, #favorite-preset-dialog) button:active:not(:disabled),
+.study-overlay button.is-pressing:not(:disabled),
+#setup-screen #mode-options .mode-button:active:not(:disabled) {
+  --home-button-duration: 90ms;
+  transform: translateY(1px) scale(0.985);
+  filter: none;
+}
+
+#setup-screen .home-start {
+  margin-top: 0;
+}
+
+body.challenge-active #floating-start-button {
+  border-color: var(--home-accent, #8d5a38);
+}
+
+#setup-screen #range-summary-title {
+  text-align: center;
+}
+
+.home-start #start-summary {
+  font-size: 1rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.home-start #start-note {
+  margin: 4px 0 0;
+}
+
+.word-list-filter-panel > summary {
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.82);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.home-advanced-content {
+  display: grid;
+  gap: var(--home-control-gap);
+}
+
+.home-challenge .challenge-toggle {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  min-height: 44px;
+  width: 100%;
+  cursor: pointer;
+}
+
+.challenge-toggle #challenge-toggle {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+}
+
+.challenge-toggle .challenge-switch {
+  --switch-duration: 300ms;
+  --switch-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  display: block;
+  width: 54px;
+  height: 32px;
+  border: 1px solid #8493a7;
+  border-radius: 999px;
+  background-color: #8493a7;
+  box-shadow: inset 0 2px 4px rgba(16, 36, 65, 0.18);
+  transition: background-color var(--switch-duration) ease, border-color var(--switch-duration) ease;
+}
+
+.challenge-switch::after {
+  position: absolute;
+  inset: 3px auto auto 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background-color: #fff;
+  box-shadow: 0 2px 5px rgba(20, 38, 62, 0.26), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+  content: "";
+  transition: transform var(--switch-duration) var(--switch-easing), background-color var(--switch-duration) ease;
+}
+
+#challenge-toggle:checked ~ .challenge-switch {
+  border-color: #a55726;
+  background-color: #ad5c2a;
+}
+
+#challenge-toggle:checked ~ .challenge-switch::after {
+  transform: translateX(22px);
+  background-color: #fff0cd;
+}
+
+#challenge-toggle:focus-visible ~ .challenge-switch {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+
+:root:has(.study-overlay[open]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body:has(:is(#setup-screen, #learning-record-screen, #detail-settings-screen).is-active):not(.lab-renderer-active) #app-bottom-nav,
+body:has(:is(#setup-screen, #learning-record-screen, #detail-settings-screen).is-active) .lab-glass-dock {
+  transition: opacity var(--study-dock-fade-duration) ease;
+}
+
+body:has(.study-overlay[open]:not(.is-closing, .study-overlay-flat)):not(.lab-renderer-active) #app-bottom-nav,
+body:has(.study-overlay[open]:not(.is-closing, .study-overlay-flat)) .lab-glass-dock {
+  opacity: 0;
+}
+
+body:has(.study-overlay[open].is-closing:not(.study-overlay-flat)) :is(#app-bottom-nav, .lab-glass-dock) {
+  transition: none;
+}
+
+dialog.study-overlay {
+  display: none;
+  height: 100dvh;
+  min-height: 0;
+  max-width: none;
+  max-height: none;
+  grid-template-rows: minmax(0, 1fr);
+  margin: 0;
+  padding: max(18px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
+    max(18px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
+  border: 0;
+  background: transparent;
+  color: inherit;
+  touch-action: none;
+  animation: none;
+}
+
+dialog.study-overlay[open] {
+  display: grid;
+}
+
+dialog.study-overlay::backdrop,
+dialog.study-overlay > .dialog-panel {
+  --study-overlay-duration: var(--range-close-duration);
+}
+
+dialog.study-overlay.is-open::backdrop,
+dialog.study-overlay.is-open > .dialog-panel {
+  --study-overlay-duration: var(--study-overlay-open-duration);
+}
+
+/* WebKit samples the native backdrop's background color for obscured edges. */
+dialog.study-overlay::backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgb(18 27 23 / 0);
+  transition: background-color var(--study-overlay-duration) var(--home-motion-ease);
+}
+
+dialog.study-overlay-flat > .dialog-panel { box-shadow: none; }
+
+dialog.study-overlay > .dialog-panel {
+  max-height: 100%;
+  opacity: 0;
+  transform: translateY(12px);
+  animation: none;
+  transition: opacity var(--study-overlay-duration) var(--home-motion-ease),
+    transform var(--study-overlay-duration) var(--home-motion-ease);
+}
+
+dialog.study-overlay.is-open::backdrop {
+  background-color: rgb(18 27 23 / .46);
+}
+
+dialog.study-overlay.is-open > .dialog-panel {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+dialog.study-overlay :is(.range-list, .study-history-list, .bookmark-list, .csv-help-content) {
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+#range-dialog .range-stage-options .mode-button {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.storage-warning {
+  position: fixed;
+  z-index: 70;
+  top: max(8px, env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(36rem, calc(100% - 24px));
+  padding: 8px 12px;
+  border: 1px solid #ba704a;
+  border-radius: 12px;
+  background: #fff1e4;
+  color: #602c18;
+  font-size: 0.875rem;
+}
+
+.storage-warning button {
+  flex: 0 0 auto;
+  min-height: 44px;
+}
+
+.storage-warning.is-hidden {
+  display: none;
+}
+
+#setup-screen #mode-options { min-height: 0; }
+
+@media (min-width: 721px) {
+  #setup-screen #mode-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #setup-screen #mode-options:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  #setup-screen #mode-options:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (min-width: 960px) {
+  .home-settings {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .home-settings > :is(.continue-panel, .home-start, .setup-mode-card, .setup-preset-card, .home-advanced-content) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 720px) {
+  #setup-screen {
+    margin-inline: 5px;
+  }
+
+  body {
+    --app-dock-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --app-dock-bottom: calc(18px + var(--app-dock-safe-bottom));
+    --app-dock-nav-height: 70px;
+    --app-dock-start-height: 72px;
+    --app-dock-gap: 8px;
+  }
+
+  body.standalone-display {
+    --app-dock-safe-bottom: max(env(safe-area-inset-bottom, 0px), 22px);
+  }
+
+  body.app-nav-active #app-bottom-nav.liquid-glass-nav {
+    bottom: var(--app-dock-bottom);
+  }
+
+  body.app-nav-active .floating-start-bar {
+    bottom: calc(var(--app-dock-bottom) + var(--app-dock-nav-height) + var(--app-dock-gap));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  body.app-nav-active:has(#setup-screen.is-active) .app-shell {
+    padding-bottom: calc(var(--app-dock-bottom) + var(--app-dock-nav-height) + var(--app-dock-start-height) + 2 * var(--app-dock-gap));
+  }
+
+  #setup-screen .home-start .primary-button,
+  #setup-screen .continue-panel .primary-button {
+    min-height: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --range-close-duration: 0ms;
+    --study-overlay-open-duration: 0ms;
+    --study-dock-fade-duration: 0ms;
+    --home-theme-duration: 0ms;
+  }
+
+  body:has(#setup-screen.is-active) {
+    --home-button-duration: 0ms;
+  }
+
+  :is(#setup-screen, #floating-start-bar, .study-overlay, #favorite-preset-dialog) button {
+    transition-duration: 0ms;
+  }
+
+  :is(#setup-screen, #floating-start-bar, .study-overlay, #favorite-preset-dialog) button:active:not(:disabled),
+  .study-overlay button.is-pressing:not(:disabled),
+  #setup-screen #mode-options .mode-button:active:not(:disabled) {
+    --home-button-duration: 0ms;
+    transform: none;
+  }
+
+  .floating-start-bar {
+    transition: none;
+  }
+
+  .challenge-toggle .challenge-switch {
+    --switch-duration: 0ms;
+  }
+}

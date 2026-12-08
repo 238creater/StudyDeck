@@ -1,0 +1,493 @@
+:is(#detail-settings-screen, #learning-record-screen, #study-history-dialog, #bookmark-dialog, #mode-visibility-dialog) {
+  --settings-control: #eef6ff;
+  --settings-ink: #193b5b;
+  --settings-border: #c7daee;
+  --settings-surface: #f8fbff;
+  --settings-accent: #2866d2;
+  --settings-selection: #eaf3ff;
+}
+
+body.challenge-active :is(#detail-settings-screen, #learning-record-screen, #study-history-dialog, #bookmark-dialog, #mode-visibility-dialog) {
+  --settings-control: #fbedd8;
+  --settings-ink: #563d2b;
+  --settings-border: #d8b58c;
+  --settings-surface: #fff8ed;
+  --settings-accent: #965026;
+  --settings-selection: #f8e7cc;
+}
+
+:is(.detail-settings-grid, .learning-record-grid) {
+  gap: var(--home-control-gap);
+}
+
+:is(#detail-settings-screen, #learning-record-screen) .settings-block {
+  padding: var(--home-card-padding);
+  border-color: var(--settings-border);
+  border-radius: 22px;
+  background: linear-gradient(155deg, rgb(255 255 255 / .48), transparent 72%), var(--settings-surface);
+  box-shadow: var(--shadow-soft);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  animation: none;
+}
+
+:is(#detail-settings-screen, #learning-record-screen, #study-history-dialog, #bookmark-dialog)
+  :is(.record-open-button, .settings-destructive, .review-control,
+      .question-order-grid button, .goal-options button, .bookmark-panel-actions button, .weakness-summary-tabs button) {
+  min-height: 44px;
+  border: 1px solid var(--settings-border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  background: var(--settings-control);
+  color: var(--settings-ink);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  filter: none;
+  font-size: .875rem;
+  font-weight: 750;
+  line-height: 1.3;
+  transition: transform 210ms var(--home-motion-ease), background-color 160ms ease, border-color 160ms ease;
+  touch-action: manipulation;
+}
+
+:is(#detail-settings-screen, #learning-record-screen)
+  :is(.question-order-grid, .goal-options, .bookmark-panel-actions, .weakness-summary-tabs) {
+  gap: 8px;
+}
+
+:is(#detail-settings-screen, #learning-record-screen)
+  :is(.question-order-grid, .goal-options, .bookmark-panel-actions, .weakness-summary-tabs) button.is-selected {
+  background: var(--settings-selection);
+  border-color: var(--settings-accent);
+  color: var(--settings-ink);
+  box-shadow: inset 0 0 0 1px var(--settings-accent);
+}
+
+:is(#detail-settings-screen, #learning-record-screen, #study-history-dialog, #bookmark-dialog)
+  :is(.record-open-button, .settings-destructive, .review-control,
+      .question-order-grid button, .goal-options button, .bookmark-panel-actions button, .weakness-summary-tabs button):is(:active, .is-pressing):enabled {
+  transform: translateY(1px) scale(.985);
+  filter: none;
+  transition-duration: 90ms;
+}
+
+#detail-settings-screen .settings-destructive:enabled {
+  border-color: #eac4c6;
+  background: #fff4f4;
+  color: #963a41;
+}
+
+:is(#detail-settings-screen, #learning-record-screen)
+  :is(.record-open-button, .settings-destructive,
+      .question-order-grid button, .bookmark-panel-actions button):disabled {
+  opacity: .58;
+}
+
+#detail-settings-screen .settings-note {
+  margin-top: 8px;
+}
+
+#question-order-note[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+#detail-settings-screen .preference-heading {
+  margin: 12px 0 7px;
+  color: var(--settings-ink);
+  font-size: .875rem;
+}
+
+:is(#detail-settings-screen, #mode-visibility-dialog) .setting-checkbox {
+  position: relative;
+  grid-template-columns: 23px minmax(0, 1fr);
+  gap: 10px;
+  padding: 11px;
+  border-color: var(--settings-border);
+  border-radius: 12px;
+  background: var(--settings-surface);
+  box-shadow: none;
+  transition: none;
+  touch-action: manipulation;
+}
+
+.setting-checkbox input {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  width: 23px;
+  height: 23px;
+  margin: 0;
+  opacity: 0;
+}
+
+.setting-check-face {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border: 1px solid var(--settings-border);
+  border-radius: 6px;
+  background: var(--surface);
+  transition: background-color 120ms ease, border-color 120ms ease;
+  pointer-events: none;
+}
+
+.setting-check-line {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-45deg);
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.setting-check-line::before,
+.setting-check-line::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  border-radius: 2px;
+  background: white;
+}
+
+.setting-check-line::before {
+  top: 6px;
+  width: 2px;
+  height: 7px;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 0ms 120ms;
+}
+
+.setting-check-line::after {
+  top: 11px;
+  width: 11px;
+  height: 2px;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0ms 120ms;
+}
+
+.setting-checkbox input:checked + .setting-check-face {
+  background: var(--settings-accent);
+  border-color: var(--settings-accent);
+}
+
+.setting-checkbox input:checked + .setting-check-face .setting-check-line {
+  opacity: 1;
+  transition-duration: 45ms;
+}
+
+.setting-checkbox input:checked + .setting-check-face .setting-check-line::before {
+  transform: scaleY(1);
+  transition: transform 70ms var(--home-motion-ease);
+}
+
+.setting-checkbox input:checked + .setting-check-face .setting-check-line::after {
+  transform: scaleX(1);
+  transition: transform 130ms 65ms var(--home-motion-ease);
+}
+
+.setting-checkbox input:focus-visible + .setting-check-face {
+  outline: 2px solid var(--settings-accent);
+  outline-offset: 3px;
+}
+
+#open-mode-visibility-button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.deck-field-settings { margin-top: 10px; }
+.deck-field-settings summary { cursor: pointer; padding-block: 8px; font-weight: 650; }
+.deck-field-form, .deck-field-form label { display: grid; gap: 6px; }
+.deck-field-form { gap: 10px; }
+.deck-field-form input {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--settings-border);
+  border-radius: 8px;
+  font-size: 16px;
+}
+#supplement-choices-panel:not([hidden]) { margin-top: 8px; }
+#csv-conflict-options { margin: 8px 0; border: 1px solid var(--line); border-radius: 8px; }
+#csv-conflict-options label { display: block; padding-block: 4px; }
+
+#mode-visibility-dialog > .dialog-panel {
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+#mode-visibility-list {
+  display: grid;
+  gap: 12px;
+}
+
+.mode-visibility-group {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.mode-visibility-group legend {
+  padding: 0 0 6px;
+  color: var(--settings-ink);
+  font-weight: 700;
+}
+
+#mode-visibility-dialog .setting-checkbox { min-height: 44px; }
+#mode-visibility-dialog .setting-check-copy { overflow-wrap: anywhere; }
+
+.mode-visibility-footer { flex: none; }
+#mode-visibility-status { min-height: 1.4em; margin: 0 0 6px; }
+
+.mode-visibility-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mode-visibility-actions button { min-height: 44px; padding-inline: 6px; }
+
+#learning-record-screen .goal-record-panel {
+  margin-bottom: 10px;
+  padding: 14px;
+  border-color: var(--settings-border);
+  border-radius: 16px;
+  background: var(--settings-selection);
+  box-shadow: none;
+}
+
+#learning-record-screen .goal-record-panel.is-complete {
+  border-color: #aaccbb;
+  background: #edf8f2;
+}
+
+#learning-record-screen .goal-record-panel > div:first-child {
+  flex-wrap: wrap;
+  gap: 5px 12px;
+}
+
+#record-goal-detail {
+  color: var(--settings-ink);
+  font-size: clamp(1.13rem, 3.8vw, 1.45rem);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+#learning-record-screen .goal-progress-track {
+  height: 8px;
+  background: var(--settings-border);
+}
+
+#learning-record-screen .goal-progress-fill {
+  background: var(--settings-accent);
+}
+
+#learning-record-screen .goal-record-panel.is-complete .goal-progress-fill {
+  background: var(--green);
+}
+
+#learning-record-screen .record-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+#learning-record-screen .record-summary > div {
+  padding: 10px 3px;
+  border-color: var(--settings-border);
+  border-radius: 12px;
+  background: var(--settings-surface);
+  box-shadow: none;
+}
+
+#learning-record-screen .record-summary span {
+  font-size: clamp(1rem, 4vw, 1.55rem);
+  font-variant-numeric: tabular-nums;
+}
+
+#record-streak-note {
+  color: var(--muted);
+  font-size: .6875rem;
+}
+
+#learning-record-screen .weakness-card,
+#study-history-dialog .study-history-item {
+  border-color: var(--settings-border);
+  border-radius: 12px;
+  background: var(--settings-surface);
+  box-shadow: none;
+}
+
+#learning-record-screen .weakness-card.is-bookmarked {
+  border-color: #aacdbb;
+}
+
+#study-history-dialog .study-history-item {
+  gap: 5px;
+}
+
+#bookmark-dialog .bookmark-dialog-panel {
+  width: min(860px, 100%);
+  height: min(720px, calc(100dvh - 36px));
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  padding: clamp(12px, 4vw, 22px);
+}
+
+#bookmark-dialog .bookmark-dialog-head {
+  margin-bottom: 12px;
+}
+
+#bookmark-dialog .review-list-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+#bookmark-dialog .review-control.is-selected {
+  border-color: var(--settings-accent);
+  background: var(--settings-selection);
+  box-shadow: inset 0 0 0 1px var(--settings-accent);
+}
+
+#bookmark-dialog .review-list-summary {
+  margin: 8px 0;
+  color: var(--muted);
+  font-size: .8125rem;
+}
+
+#bookmark-dialog .bookmark-list {
+  gap: 12px;
+  padding: 3px 3px 8px;
+}
+
+#bookmark-dialog .bookmark-list:focus-visible {
+  outline-offset: -2px;
+}
+
+.review-group {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.review-group h3 {
+  margin: 0 2px;
+  color: var(--settings-ink);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+}
+
+.review-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 6px;
+  min-height: 54px;
+  padding: 4px 5px 4px 10px;
+  border: 1px solid var(--settings-border);
+  border-radius: 12px;
+  background: var(--settings-surface);
+}
+
+.review-card-copy {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.review-card-copy span {
+  color: var(--muted);
+  font-size: .8125rem;
+}
+
+.review-card-copy .review-card-answer,
+.review-card-bookmark.is-bookmarked {
+  color: var(--settings-accent);
+}
+
+.review-card.is-unmarked .review-card-copy {
+  color: var(--muted);
+}
+
+.review-card-bookmark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.35rem;
+  line-height: 1;
+  touch-action: manipulation;
+}
+
+.review-list-footer {
+  padding-top: 8px;
+  border-top: 1px solid var(--settings-border);
+}
+
+.review-bulk-button {
+  width: 100%;
+}
+
+#bookmark-dialog .review-bulk-button.is-destructive:enabled {
+  color: #963a41;
+  border-color: #eac4c6;
+  background: #fff4f4;
+}
+
+#bookmark-dialog .review-control:disabled {
+  opacity: .55;
+}
+
+#review-confirm-dialog {
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  touch-action: none;
+  animation: none;
+}
+
+#review-confirm-dialog:not([open]) {
+  display: none;
+}
+
+#review-confirm-dialog::backdrop {
+  background-color: rgb(18 27 23 / .46);
+}
+
+@media (max-width: 720px) {
+  :is(#detail-settings-screen, #learning-record-screen) {
+    margin-inline: 5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #learning-record-screen .goal-progress-fill,
+  :is(#detail-settings-screen, #learning-record-screen, #study-history-dialog, #bookmark-dialog)
+    :is(.record-open-button, .settings-destructive, .review-control, .question-order-grid button,
+        .goal-options button, .bookmark-panel-actions button, .weakness-summary-tabs button),
+  .setting-checkbox :is(.setting-check-face, .setting-check-line),
+  .setting-checkbox .setting-check-line::before,
+  .setting-checkbox .setting-check-line::after {
+    transition: none !important;
+  }
+
+  :is(#detail-settings-screen, #learning-record-screen, #study-history-dialog, #bookmark-dialog)
+    :is(.record-open-button, .settings-destructive, .review-control, .question-order-grid button,
+        .goal-options button, .bookmark-panel-actions button, .weakness-summary-tabs button):is(:active, .is-pressing):enabled {
+    transform: none;
+  }
+}

@@ -1,0 +1,75 @@
+.feedback-float {
+  --wash: var(--good-soft);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  color: var(--good);
+  pointer-events: none;
+}
+.feedback-float[data-result="wrong"] { --wash: var(--bad-soft); color: var(--bad); }
+.feedback-float::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 43%, var(--wash-start, var(--wash)), transparent 77%);
+  opacity: 0;
+}
+@supports (color: color-mix(in srgb, red, transparent)) {
+  .feedback-float[data-result="correct"] {
+    /* Keep the center clear and match the shared fade from half the radius outward. */
+    --wash-start: transparent 18%, color-mix(in srgb, var(--wash) 50%, transparent) 38.5%;
+  }
+}
+.float-art {
+  position: absolute;
+  top: 44%;
+  left: 50%;
+  width: min(64vw, 274px, calc(var(--viewport-height, 100dvh) * .50));
+  transform: translate(-50%, -50%);
+  opacity: 0;
+}
+.float-art svg {
+  display: block;
+  width: 100%;
+  stroke: currentColor;
+  stroke-width: 13;
+  stroke-linecap: round;
+  fill: none;
+  filter: drop-shadow(0 0 8px var(--card));
+}
+.feedback-float[data-result="correct"] .float-art svg { filter: none; }
+.feedback-float[data-hide-mark] .float-art svg { visibility: hidden; }
+.feedback-float[data-result="correct"] .float-wrong,
+.feedback-float[data-result="wrong"] .float-correct { display: none; }
+.feedback-float.is-playing::before { animation: float-wash 1080ms ease both; }
+.feedback-float.is-playing .float-art { animation: float-mark 1080ms ease both; }
+.float-caption {
+  position: absolute;
+  top: 96%;
+  left: 50%;
+  translate: -50% 0;
+  padding: 5px 14px;
+  border-radius: 22px;
+  background: var(--card);
+  font-size: clamp(19px, 6vw, 29px);
+  font-weight: 780;
+  white-space: nowrap;
+}
+.float-caption:empty { display: none; }
+@keyframes arrive { from { opacity: .55; transform: translateY(2px); } }
+@keyframes reveal-answer { from { opacity: .64; transform: scale(.98); } }
+@keyframes float-mark {
+  0% { opacity: 0; transform: translate(-50%, -39%) scale(.54); }
+  21% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+  39%, 64% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -64%) scale(1.03); }
+}
+@keyframes float-wash {
+  0% { opacity: 0; }
+  20%, 60% { opacity: .85; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feedback-float.is-playing::before, .feedback-float.is-playing .float-art { animation: none; }
+}
