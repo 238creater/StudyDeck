@@ -1,5 +1,6 @@
 :root {
   --bg: #f3f8ff;
+  --app-chrome-color: var(--bg);
   --surface: #ffffff;
   --surface-soft: #f5f9ff;
   --surface-warm: #fffaf0;
@@ -31,6 +32,9 @@ html {
 }
 
 body {
+  --app-top-inset: env(safe-area-inset-top, 0px);
+  --app-bottom-inset: env(safe-area-inset-bottom, 0px);
+  --app-side-inset: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
   position: relative;
   margin: 0;
   min-height: 100vh;
@@ -42,6 +46,24 @@ body {
     var(--bg);
   font-family: "Segoe UI", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
 }
+
+body.standalone-display {
+  --app-top-inset: calc(env(safe-area-inset-top, 0px) + 10px);
+  --app-bottom-inset: max(env(safe-area-inset-bottom, 0px), 28px);
+}
+
+/* Cover scrolling content under the iOS status bar with the active screen's canvas color. */
+body.standalone-display::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 20;
+  height: var(--app-top-inset);
+  background-color: var(--app-chrome-color);
+  pointer-events: none;
+}
+
+:root:has(body.result-active) { --app-chrome-color: var(--result-page); }
 
 body.challenge-active {
   color: #26312d;
@@ -133,8 +155,8 @@ body:not(.study-active) .text-button:active:not(:disabled) {
 }
 
 .app-shell {
-  --app-shell-top-space: 34px;
-  width: min(980px, calc(100% - 32px));
+  --app-shell-top-space: calc(34px + var(--app-top-inset));
+  width: min(980px, calc(100% - 2 * max(16px, var(--app-side-inset))));
   margin: 0 auto;
   padding: var(--app-shell-top-space) 0 56px;
 }
@@ -3766,7 +3788,8 @@ body.word-list-selecting-active .word-list-selection-bar .small {
   width: 100%;
   min-height: 100dvh;
   place-items: center;
-  padding: 18px;
+  padding: max(18px, var(--app-top-inset)) max(18px, env(safe-area-inset-right, 0px))
+    max(18px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
   background: rgba(18, 27, 23, 0.46);
   overscroll-behavior: contain;
   overflow: hidden;
@@ -4170,6 +4193,12 @@ body.challenge-active .weakness-summary-tabs .secondary-button.is-selected {
   pointer-events: none;
 }
 
+body.standalone-display .toast-stack {
+  top: var(--app-top-inset);
+  padding-top: 12px;
+  clip-path: inset(0 0 -36px);
+}
+
 .toast {
   position: relative;
   inline-size: fit-content;
@@ -4307,8 +4336,8 @@ body.challenge-active .toast:not(.is-error) {
 
 @media (max-width: 720px) {
   .app-shell {
-    --app-shell-top-space: 16px;
-    width: min(100% - 22px, 980px);
+    --app-shell-top-space: calc(16px + var(--app-top-inset));
+    width: min(980px, calc(100% - 2 * max(11px, var(--app-side-inset))));
     padding: var(--app-shell-top-space) 0 30px;
   }
 
@@ -5015,13 +5044,6 @@ body.challenge-active .toast:not(.is-error) {
     padding: 2px 2px 2px;
   }
 
-}
-
-@media (max-width: 720px) {
-  body.standalone-display #app-bottom-nav.liquid-glass-nav,
-  body.standalone-display.word-list-selecting-active .word-list-selection-bar {
-    bottom: calc(18px + max(env(safe-area-inset-bottom, 0px), 22px));
-  }
 }
 
 @media (hover: none) and (pointer: coarse) {

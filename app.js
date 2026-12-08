@@ -50,6 +50,8 @@ const goalOptions = [
 ];
 
 document.body.classList.toggle("standalone-display", isStandaloneDisplay());
+const appThemeMeta = document.querySelector('meta[name="theme-color"]');
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", syncAppThemeColor);
 
 const sampleDeck = {
   id: "sample-basic",
@@ -366,13 +368,10 @@ const studyReading = wordDeckStudyPresentation.createReading({
 });
 const studyFeedback = wordDeckStudyPresentation.createFeedback(document.querySelector("#feedback-float"));
 let studyViewportFrame;
-let studyReadingLayoutTimer;
 let studyViewportHeight;
-let studyViewportTop;
 let studyViewportWidth;
-let studyRestingViewportHeight;
-let studyKeyboardHeight;
-let studyKeyboardOpen = false;
+let studyWrittenViewportWidth;
+const studyTouchInput = window.matchMedia("(pointer: coarse)");
 const toggleWrongBookmarksButton = document.querySelector("#toggle-wrong-bookmarks-button");
 const quitDialog = document.querySelector("#quit-dialog");
 const confirmDialogPanel = quitDialog.querySelector(".dialog-panel");
@@ -482,11 +481,8 @@ window.addEventListener("resize", scheduleFloatingStartUpdate);
 window.visualViewport?.addEventListener("resize", scheduleFloatingStartUpdate);
 window.visualViewport?.addEventListener("scroll", scheduleFloatingStartUpdate, { passive: true });
 window.addEventListener("resize", scheduleStudyViewport);
-window.visualViewport?.addEventListener("resize", syncStudyVisualViewport);
-window.visualViewport?.addEventListener("scroll", syncStudyVisualViewport, { passive: true });
+window.visualViewport?.addEventListener("resize", scheduleStudyViewport);
 if (typeof ResizeObserver !== "undefined") {
-  const studyViewportObserver = new ResizeObserver(scheduleStudyViewport);
-  studyViewportObserver.observe(screens.study);
   const dockObserver = new ResizeObserver(updateAppDockLayout);
   dockObserver.observe(appBottomNav);
   dockObserver.observe(floatingStartBar);
@@ -695,7 +691,9 @@ applyModeVisibilityButton.addEventListener("click", applyModeVisibility);
 for (const [id, option] of Object.entries(deckOptionToggles)) {
   document.getElementById(id).addEventListener("change", (event) => updateDeckOptions({ [option]: event.target.checked }));
 }
-document.querySelector("#deck-field-form").addEventListener("submit", saveDeckFieldNames);
+const deckFieldForm = document.querySelector("#deck-field-form");
+deckFieldForm.addEventListener("submit", saveDeckFieldNames);
+animateDeckFieldDisclosure(deckFieldForm);
 document.querySelector("#reset-deck-field-labels").addEventListener("click", () => updateDeckOptions({ fieldNames: null }));
 document.querySelector("#export-deck-csv-button").addEventListener("click", downloadSelectedDeckCsv);
 closeFavoritePresetDialogButton.addEventListener("click", closeFavoritePresetDialog);
@@ -1425,6 +1423,13 @@ function syncChallengeTheme(screenName = getActiveScreenName()) {
   } else {
     root.removeAttribute("data-home-theme");
   }
+  syncAppThemeColor();
+}
+
+function syncAppThemeColor() {
+  if (!appThemeMeta) return;
+  const color = getComputedStyle(document.documentElement).getPropertyValue("--app-chrome-color").trim();
+  if (color && appThemeMeta.content !== color) appThemeMeta.content = color;
 }
 
 function getActiveScreenName() {
@@ -1998,6 +2003,40 @@ function renderDeckAnswerSettings(deck) {
     document.getElementById(id).checked = options[option];
   }
   document.querySelector("#supplement-choices-panel").hidden = setup.choiceCandidateScope === CHOICE_CANDIDATE_SCOPE_DECK;
+}
+
+function animateDeckFieldDisclosure(form) {
+  const details = form.closest("details");
+  const summary = details.querySelector("summary");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let animation;
+
+  summary.addEventListener("click", (event) => {
+    if (!form.animate || (reducedMotion.matches && !animation)) return;
+    event.preventDefault();
+    const opening = animation ? form.inert : !details.open;
+    const before = details.open ? form.getBoundingClientRect().height : 0;
+    animation?.cancel();
+    details.open = true;
+    const after = opening ? form.getBoundingClientRect().height : 0;
+    if (!opening && form.contains(document.activeElement)) summary.focus({ preventScroll: true });
+    form.inert = !opening;
+    form.setAttribute("data-animating", "");
+    const motion = form.animate([{ height: `${before}px` }, { height: `${after}px` }], {
+      duration: reducedMotion.matches ? 0 : 260,
+      easing: "cubic-bezier(.22,.65,.27,1)",
+      fill: "both",
+    });
+    animation = motion;
+    motion.onfinish = () => {
+      if (animation !== motion) return;
+      animation = undefined;
+      details.open = opening;
+      form.inert = false;
+      form.removeAttribute("data-animating");
+      motion.cancel();
+    };
+  });
 }
 
 function updateDeckOptions(changes) {
@@ -2738,16 +2777,11 @@ function getHomeQuestionPlan(deck, mode) {
   return plan;
 }
 
-function syncStudyVisualViewport() {
-  if (studyKeyboardOpen || document.activeElement?.id === "answer-input") {
-    updateStudyViewport();
-  } else {
-    scheduleStudyViewport();
-  }
-}
-
 function scheduleStudyViewport() {
-  if (studyViewportFrame !== undefined || !screens.study.classList.contains("is-active")) return;
+  const screen = screens.study;
+  if (studyViewportFrame !== undefined || !screen.classList.contains("is-active")) return;
+  if (screen.dataset.answerMode === "written" && studyTouchInput.matches
+    && window.innerWidth === studyWrittenViewportWidth) return;
   studyViewportFrame = requestAnimationFrame(() => {
     studyViewportFrame = undefined;
     updateStudyViewport();
@@ -2757,85 +2791,28 @@ function scheduleStudyViewport() {
 function resetStudyViewport() {
   cancelAnimationFrame(studyViewportFrame);
   studyViewportFrame = undefined;
-  cancelStudyReadingLayout();
-  clearStudyKeyboardLayout();
-  screens.study.style.removeProperty("--study-reading-offset");
-  studyKeyboardHeight = studyViewportTop = studyViewportHeight = studyViewportWidth = undefined;
-  studyRestingViewportHeight = undefined;
-}
-
-function clearStudyKeyboardLayout() {
-  screens.study.classList.remove("is-keyboard-adjusted");
-  screens.study.style.removeProperty("--study-keyboard-top");
-  screens.study.style.removeProperty("--study-keyboard-height");
-  screens.study.style.removeProperty("--study-keyboard-inset");
-  studyKeyboardOpen = false;
-}
-
-function cancelStudyReadingLayout() {
-  clearTimeout(studyReadingLayoutTimer);
-  studyReadingLayoutTimer = undefined;
+  studyViewportHeight = studyViewportWidth = undefined;
+  studyWrittenViewportWidth = undefined;
+  screens.study.style.removeProperty("--study-written-height");
 }
 
 function updateStudyViewport(relayout = true) {
-  if (!screens.study.classList.contains("is-active")) return;
-  const viewport = window.visualViewport;
-  const layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight);
-  const visibleHeight = viewport?.height ?? layoutHeight;
-  const width = screens.study.clientWidth;
-  const inputFocused = document.activeElement?.id === "answer-input";
-  const wasKeyboardOpen = studyKeyboardOpen;
-  const touchViewport = window.matchMedia("(any-pointer: coarse)").matches;
-  if (studyRestingViewportHeight === undefined || (!inputFocused && !wasKeyboardOpen) || !touchViewport) {
-    studyRestingViewportHeight = visibleHeight;
-  } else if (studyViewportWidth !== undefined && width !== studyViewportWidth) {
-    studyRestingViewportHeight = layoutHeight;
+  const screen = screens.study;
+  if (!screen.classList.contains("is-active")) return;
+  if (screen.dataset.answerMode === "written" && studyTouchInput.matches
+    && window.innerWidth !== studyWrittenViewportWidth) {
+    // Keep the question layout stable while the keyboard reduces the visible area.
+    screen.style.removeProperty("--study-written-height");
+    screen.style.setProperty("--study-written-height", `${screen.clientHeight}px`);
+    studyWrittenViewportWidth = window.innerWidth;
   }
-  const inset = Math.round(studyRestingViewportHeight - visibleHeight);
-  const top = Math.max(0, Math.round(viewport?.offsetTop ?? 0));
-  // A focus pan can arrive before Safari reports the reduced height.
-  const keyboardOpen = Boolean(viewport && touchViewport && Math.abs(viewport.scale - 1) < .05
-    && (inputFocused || wasKeyboardOpen) && (inset >= 3 || top >= 3));
-  if (keyboardOpen) {
-    if (!wasKeyboardOpen) {
-      const offset = questionText.getBoundingClientRect().top - studyReadingWindow.getBoundingClientRect().top;
-      screens.study.style.setProperty("--study-reading-offset", `${Math.max(0, Math.round(offset))}px`);
-      screens.study.classList.add("is-keyboard-adjusted");
-    }
-    // Keep the reader and answer controls in order through very short viewport samples.
-    const minimumHeight = Math.min(200, Math.floor(studyRestingViewportHeight * .5));
-    const height = Math.max(minimumHeight, Math.floor(visibleHeight));
-    if (top !== studyViewportTop) screens.study.style.setProperty("--study-keyboard-top", `${top}px`);
-    if (height !== studyKeyboardHeight) screens.study.style.setProperty("--study-keyboard-height", `${height}px`);
-    screens.study.style.setProperty("--study-keyboard-inset", `${Math.max(0, studyRestingViewportHeight - height)}px`);
-    studyViewportTop = top;
-    studyKeyboardHeight = height;
-  } else if (wasKeyboardOpen) {
-    clearStudyKeyboardLayout();
-    studyKeyboardHeight = studyViewportTop = undefined;
-    studyRestingViewportHeight = visibleHeight;
-  }
-  studyKeyboardOpen = keyboardOpen;
-  const height = keyboardOpen ? studyKeyboardHeight : screens.study.clientHeight;
-  if (!relayout) cancelStudyReadingLayout();
-  if (height === studyViewportHeight && width === studyViewportWidth && keyboardOpen === wasKeyboardOpen) return;
+  const height = screen.clientHeight;
+  const width = screen.clientWidth;
+  if (height === studyViewportHeight && width === studyViewportWidth) return;
   studyViewportHeight = height;
   studyViewportWidth = width;
-  if (!keyboardOpen) screens.study.classList.toggle("is-compact", height < 440);
-  if (!relayout) return;
-  cancelStudyReadingLayout();
-  if (keyboardOpen) {
-    // Move the form with the viewport, but wait for a stable height before paginating.
-    studyReadingLayoutTimer = setTimeout(() => {
-      studyReadingLayoutTimer = undefined;
-      // Standalone WebKit can report the final offset after its last resize event.
-      updateStudyViewport(false);
-      studyReading.layout({ keepSize: studyKeyboardOpen, onlyIfClipped: studyKeyboardOpen });
-    }, 90);
-  } else {
-    // Restore the full passage in the same frame as the normal viewport.
-    studyReading.layout();
-  }
+  screen.classList.toggle("is-compact", height < 440);
+  if (relayout) studyReading.layout();
 }
 
 function renderQuestion() {
@@ -2852,6 +2829,7 @@ function renderQuestion() {
   session.current = question;
   session.locked = false;
   screens.study.dataset.layout = passage ? "passage" : "word";
+  screens.study.dataset.answerMode = written ? "written" : "choice";
   studyTitle.textContent = mode.instruction;
   studyModeLabel.textContent = `${passage ? "文章" : "単語"} · ${written ? "記述" : "4択"}`;
   studyFeedback.clear();
@@ -2874,7 +2852,8 @@ function renderQuestion() {
     prompt: question.prompt,
     japanese: question.promptJa,
     language: passage ? undefined : languages.prompt,
-  }, Boolean(settings.showClozeJapanese && question.promptJa), { keepSize: studyKeyboardOpen });
+  }, Boolean(settings.showClozeJapanese && question.promptJa));
+  if (written) forceScrollToTop();
 }
 
 function getCompactLength(text) {
@@ -2958,15 +2937,13 @@ function renderInputAnswer(label) {
     });
   }
   input.addEventListener("input", syncInputButtons);
-  input.addEventListener("focus", scheduleStudyViewport);
-  input.addEventListener("blur", scheduleStudyViewport);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const values = [...entries, input.value.trim()].filter(Boolean);
     if (session.locked || !values.length) return;
     submitInputAnswer(input, values);
   });
-  if (!window.matchMedia("(pointer: coarse)").matches) input.focus({ preventScroll: true });
+  if (!studyTouchInput.matches) input.focus({ preventScroll: true });
 }
 
 function renderChoiceAnswer() {
@@ -3178,7 +3155,7 @@ function finishAnswer(isCorrect, userAnswer, { timedOut = false } = {}) {
   nextButton.classList.remove("is-waiting");
   renderStudyHint();
   updateStudyStatus();
-  studyReading.layout({ keepSize: studyKeyboardOpen, onlyIfClipped: studyKeyboardOpen });
+  studyReading.layout();
 }
 
 function getCorrectStreakMessage(streak) {

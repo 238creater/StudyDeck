@@ -3,15 +3,19 @@ body.lab-renderer-active {
   --lab-safe-right: env(safe-area-inset-right, 0px);
   --lab-safe-bottom: env(safe-area-inset-bottom, 0px);
   --lab-safe-left: env(safe-area-inset-left, 0px);
-  --app-dock-bottom: calc(var(--lab-safe-bottom) + var(--lab-dock-distance, 12px));
+  --app-dock-bottom: calc(var(--app-bottom-inset) + var(--lab-dock-distance, 12px));
+}
+
+body.lab-renderer-active .lab-glass-dock {
+  bottom: var(--app-dock-bottom);
 }
 
 body.lab-renderer-active.app-nav-active .app-shell {
-  padding-bottom: calc(var(--lab-safe-bottom) + var(--lab-dock-room));
+  padding-bottom: calc(var(--app-bottom-inset) + var(--lab-dock-room));
 }
 
 body.lab-renderer-active.app-nav-active:has(#setup-screen.is-active) .app-shell {
-  padding-bottom: calc(var(--lab-safe-bottom) + var(--lab-dock-room) + var(--app-dock-start-height, 72px));
+  padding-bottom: calc(var(--app-bottom-inset) + var(--lab-dock-room) + var(--app-dock-start-height, 72px));
 }
 
 body.challenge-active .lab-glass-dock :is(.lab-glass-lens, .lab-glass-lens-inside, .lab-glass-lens-outside) {

@@ -1,5 +1,5 @@
 .word-list-screen.is-active {
-  --word-list-toolbar-top: max(8px, env(safe-area-inset-top, 0px));
+  --word-list-toolbar-top: calc(8px + var(--app-top-inset));
   --word-list-toolbar-height: 60px;
   --word-list-search-row: 0px;
   --word-list-toolbar-bottom: calc(var(--word-list-toolbar-top) + var(--word-list-toolbar-height) + var(--word-list-search-row));
@@ -543,7 +543,7 @@ body.word-list-selecting-active .word-list-selection-dock {
   max-height: none;
   display: none;
   margin: 0;
-  padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px))
+  padding: max(16px, var(--app-top-inset)) max(16px, env(safe-area-inset-right, 0px))
     max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
   border: 0;
   overflow: hidden;

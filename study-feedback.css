@@ -41,7 +41,7 @@
 .feedback-float[data-hide-mark] .float-art svg { visibility: hidden; }
 .feedback-float[data-result="correct"] .float-wrong,
 .feedback-float[data-result="wrong"] .float-correct { display: none; }
-.feedback-float.is-playing::before { animation: float-wash 1080ms ease both; }
+.feedback-float.is-playing:not([data-hide-mark])::before { animation: float-wash 1080ms ease both; }
 .feedback-float.is-playing .float-art { animation: float-mark 1080ms ease both; }
 .float-caption {
   position: absolute;
@@ -71,5 +71,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .feedback-float.is-playing::before, .feedback-float.is-playing .float-art { animation: none; }
+  .feedback-float.is-playing:not([data-hide-mark])::before, .feedback-float.is-playing .float-art { animation: none; }
 }

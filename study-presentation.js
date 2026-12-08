@@ -77,8 +77,6 @@ const wordDeckStudyPresentation = (() => {
     let pages = [];
     let index = 0;
     let anchors = {};
-    let keepCurrentSize = false;
-    let pageHeight = 0;
     const languageButtons = [...languages.querySelectorAll("button")];
 
     function size(english) {
@@ -90,8 +88,7 @@ const wordDeckStudyPresentation = (() => {
       return content.getBoundingClientRect().height <= windowElement.getBoundingClientRect().height + 0.01;
     }
 
-    function fitSizes(fonts, applySize, keepSize) {
-      if (keepSize) return fits();
+    function fitSizes(fonts, applySize) {
       return fonts.some(font => {
         applySize(font);
         return fits();
@@ -112,10 +109,9 @@ const wordDeckStudyPresentation = (() => {
       number.textContent = `${index + 1} / ${pages.length}`;
     }
 
-    function showPages(body, style, preferBlank) {
+    function showPages(body, style) {
       nav.hidden = false;
       pager.hidden = false;
-      pageHeight = windowElement.getBoundingClientRect().height;
       const units = language === "ja" ? japaneseUnits(body) : englishUnits(body);
       const measurement = paragraph("", language, style);
       content.replaceChildren(measurement);
@@ -123,33 +119,27 @@ const wordDeckStudyPresentation = (() => {
         measurement.replaceChildren(...paragraph(text, language, style).childNodes);
         return fits();
       });
-      if (preferBlank && style === "english" && anchors[language] === undefined) {
-        const blankPage = pages.find(page => page.text.includes("_"));
-        if (blankPage) anchors[language] = blankPage.start;
-      }
       const anchor = anchors[language] ?? 0;
       index = Math.max(0, pages.findIndex((page, position) => (pages[position + 1]?.start ?? Infinity) > anchor));
       paintPage();
     }
 
-    function layout({ keepSize = false, onlyIfClipped = false } = {}) {
-      keepCurrentSize = keepSize;
-      if (!question || (onlyIfClipped && fits()
-        && (pager.hidden || pageHeight <= windowElement.getBoundingClientRect().height))) return;
+    function layout() {
+      if (!question) return;
       nav.hidden = true;
       languages.hidden = true;
       pager.hidden = true;
       if (question.language) {
         content.replaceChildren(paragraph(question.prompt, question.language, "word"));
         if (fitSizes([44, 36, 28, 22, 18, 16],
-          font => content.style.setProperty("--word-size", `${font}px`), keepSize)) return;
-        showPages(question.prompt, "word", false);
+          font => content.style.setProperty("--word-size", `${font}px`))) return;
+        showPages(question.prompt, "word");
         return;
       }
 
       if (showTranslation) {
         content.replaceChildren(paragraph(question.prompt, "en", "english"), paragraph(question.japanese, "ja", "translation"));
-        if (fitSizes(sizes, size, keepSize)) return;
+        if (fitSizes(sizes, size)) return;
         nav.hidden = false;
         languages.hidden = false;
         languageButtons.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.language === language)));
@@ -159,9 +149,9 @@ const wordDeckStudyPresentation = (() => {
       const body = japanese ? question.japanese : question.prompt;
       const style = bodyStyle();
       content.replaceChildren(paragraph(body, language, style));
-      if (fitSizes(sizes, size, keepSize)) return;
+      if (fitSizes(sizes, size)) return;
 
-      showPages(body, style, keepSize);
+      showPages(body, style);
     }
 
     function navigate(offset) {
@@ -176,16 +166,16 @@ const wordDeckStudyPresentation = (() => {
     languageButtons.forEach(button => button.addEventListener("click", () => {
       if (language === button.dataset.language) return;
       language = button.dataset.language;
-      layout({ keepSize: keepCurrentSize });
+      layout();
     }));
     return {
       layout,
-      setQuestion(nextQuestion, translation, options) {
+      setQuestion(nextQuestion, translation) {
         question = nextQuestion;
         showTranslation = translation;
         language = nextQuestion.language || "en";
         anchors = {};
-        layout(options);
+        layout();
       }
     };
   }
@@ -202,9 +192,11 @@ const wordDeckStudyPresentation = (() => {
       play(result, streak = "", { showMark = true } = {}) {
         if (reducedMotion.matches) return false;
         const timedOut = result === "timeout";
+        const message = timedOut ? "時間切れ" : streak;
+        if (!showMark && !message) return false;
         element.dataset.result = timedOut ? "wrong" : result;
         element.toggleAttribute("data-hide-mark", !showMark);
-        caption.textContent = timedOut ? "時間切れ" : streak;
+        caption.textContent = message;
         element.classList.add("is-playing");
         return true;
       }

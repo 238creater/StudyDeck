@@ -202,6 +202,7 @@ body.challenge-active :is(#detail-settings-screen, #learning-record-screen, #stu
 .deck-field-settings summary { cursor: pointer; padding-block: 8px; font-weight: 650; }
 .deck-field-form, .deck-field-form label { display: grid; gap: 6px; }
 .deck-field-form { gap: 10px; }
+.deck-field-form[data-animating] { overflow: hidden; }
 .deck-field-form input {
   min-width: 0;
   width: 100%;

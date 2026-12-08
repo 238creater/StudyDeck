@@ -21,6 +21,7 @@
 }
 
 :root[data-home-theme]:where(:not(:has(body.lab-preview))) {
+  --app-chrome-color: var(--home-page-color);
   background-color: var(--home-page-color);
   transition: background-color var(--home-theme-duration) ease-in-out;
 }
@@ -218,7 +219,7 @@ dialog.study-overlay {
   max-height: none;
   grid-template-rows: minmax(0, 1fr);
   margin: 0;
-  padding: max(18px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-right, 0px))
+  padding: max(18px, var(--app-top-inset)) max(18px, env(safe-area-inset-right, 0px))
     max(18px, env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px));
   border: 0;
   background: transparent;
@@ -336,15 +337,10 @@ dialog.study-overlay :is(.range-list, .study-history-list, .bookmark-list, .csv-
   }
 
   body {
-    --app-dock-safe-bottom: env(safe-area-inset-bottom, 0px);
-    --app-dock-bottom: calc(18px + var(--app-dock-safe-bottom));
+    --app-dock-bottom: calc(18px + var(--app-bottom-inset));
     --app-dock-nav-height: 70px;
     --app-dock-start-height: 72px;
     --app-dock-gap: 8px;
-  }
-
-  body.standalone-display {
-    --app-dock-safe-bottom: max(env(safe-area-inset-bottom, 0px), 22px);
   }
 
   body.app-nav-active #app-bottom-nav.liquid-glass-nav {

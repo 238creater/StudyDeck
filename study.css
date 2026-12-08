@@ -1,11 +1,23 @@
 :root:has(body.study-active),
 body.study-active {
+  scrollbar-gutter: auto;
+  scrollbar-width: none;
+}
+
+:root:has(body.study-active #study-screen:not([data-answer-mode="written"])),
+body.study-active:has(#study-screen:not([data-answer-mode="written"])) {
+  height: 100%;
   overflow: hidden;
+  overflow-anchor: none;
   overscroll-behavior: none;
 }
 
+:root:has(body.study-active)::-webkit-scrollbar,
+body.study-active::-webkit-scrollbar { display: none; }
+
 :root:has(body.study-active) {
   --study-page-background: #f3f8ff;
+  --app-chrome-color: var(--study-page-background);
   /* The page supplies the color Safari uses near its controls. */
   background-color: var(--study-page-background);
 }
@@ -13,9 +25,13 @@ body.study-active {
 :root:has(body.study-active.challenge-active) { --study-page-background: #fbf5ea; }
 
 body.study-active {
-  min-height: 100dvh;
+  min-height: 0;
   background: var(--study-page-background);
   transition: background-color 180ms ease;
+}
+
+body.study-active:has(#study-screen[data-answer-mode="written"]) {
+  min-height: 100dvh;
 }
 
 body.study-active .app-shell {
@@ -37,11 +53,14 @@ body.study-active .app-shell {
   --bad-soft: #fae8eb;
   position: relative;
   width: min(100%, 520px);
-  --viewport-height: var(--study-keyboard-height, 100dvh);
+  --viewport-height: 100dvh;
+  --study-top-inset: var(--app-top-inset);
+  --study-bottom-inset: env(safe-area-inset-bottom, 0px);
+  --study-closed-bottom: max(12px, var(--study-bottom-inset));
   height: var(--viewport-height);
   margin-inline: auto;
-  padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
-    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  padding: calc(8px + var(--study-top-inset)) max(12px, env(safe-area-inset-right))
+    var(--study-closed-bottom) max(12px, env(safe-area-inset-left));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -51,13 +70,11 @@ body.study-active .app-shell {
   animation: none;
 }
 
-#study-screen.is-active.is-keyboard-adjusted {
-  position: fixed;
-  top: 0;
-  inset-inline: 0;
-  transform: translateY(var(--study-keyboard-top, 0px));
-  --study-keyboard-compression: clamp(0px, calc((390px - var(--viewport-height)) * .08), 7px);
+#study-screen.is-active[data-answer-mode="written"] {
+  --viewport-height: var(--study-written-height, 100dvh);
 }
+
+#study-screen[data-answer-mode="written"] .feedback-float { position: fixed; }
 
 body.challenge-active #study-screen.is-active {
   --card: #fffdf8;
@@ -68,15 +85,20 @@ body.challenge-active #study-screen.is-active {
   --study-accent-soft: #f3e5d4;
 }
 
-#study-screen.is-compact { gap: 5px; padding-block: max(4px, env(safe-area-inset-top)) max(5px, env(safe-area-inset-bottom)); }
-#study-screen.is-keyboard-adjusted:not(.is-compact) {
-  gap: calc(12px - var(--study-keyboard-compression));
-  padding-block-start: max(calc(8px - var(--study-keyboard-compression) * .5), env(safe-area-inset-top));
+body.standalone-display #study-screen[data-answer-mode="written"] {
+  --study-top-inset: calc(var(--app-top-inset) + 12px);
+  --study-bottom-inset: calc(var(--app-bottom-inset) + 8px);
 }
-#study-screen.is-keyboard-adjusted { padding-block-end: max(6px, calc(max(12px, env(safe-area-inset-bottom)) - var(--study-keyboard-inset))); }
+
+#study-screen.is-compact {
+  --study-closed-bottom: max(5px, var(--study-bottom-inset));
+  gap: 5px;
+  padding-block-start: calc(4px + var(--study-top-inset));
+}
 #study-screen :is([hidden], .is-hidden) { display: none !important; }
 .study-head {
   display: grid;
+  flex: none;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
@@ -149,16 +171,8 @@ body.challenge-active #study-screen.is-active {
   overflow: clip;
 }
 .study-passage { display: flow-root; width: 100%; }
-#study-screen.is-keyboard-adjusted .study-reading {
-  grid-template-rows: auto minmax(28px, 1fr) auto;
-  min-height: min-content;
-}
-#study-screen.is-keyboard-adjusted .study-reading-window {
-  container-type: size;
-  align-items: start;
-}
-#study-screen.is-keyboard-adjusted .study-passage {
-  transform: translateY(clamp(0px, var(--study-reading-offset, 0px), calc(100cqh - 100%)));
+#study-screen[data-answer-mode="written"] .study-reading-window {
+  align-items: safe center;
 }
 .study-passage p { margin: 0; overflow-wrap: anywhere; }
 .study-passage .word { text-align: center; font-size: var(--word-size, 44px); font-weight: 740; line-height: 1.15; }
@@ -203,7 +217,16 @@ body.challenge-active #study-screen.is-active {
 .study-answer-field > .study-input { flex: 1; }
 .study-answer-entries, #study-screen #add-answer-entry-button { grid-column: 1 / -1; }
 .study-answer-entries { font-size: 12px; color: var(--study-muted); min-width: 0; }
-#study-answer-entry-list { display: flex; gap: 4px; overflow-x: auto; margin-top: 4px; }
+#study-answer-entry-list {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  margin-top: 4px;
+}
+#study-answer-entry-list::-webkit-scrollbar { display: none; }
 #study-screen #study-answer-entry-list button { min-height: 32px; }
 #study-screen #add-answer-entry-button { min-height: 38px; }
 .study-hint {
@@ -237,7 +260,7 @@ body.challenge-active #study-screen.is-active {
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-#study-screen:is(.is-compact, .is-keyboard-adjusted) .study-written-result { --study-result-lines: 2; }
+#study-screen.is-compact .study-written-result { --study-result-lines: 2; }
 .study-written-verdict {
   min-height: 44px;
   margin: 0;
@@ -304,10 +327,6 @@ body.challenge-active #study-screen.is-active {
 #study-screen.is-compact .choice-button { min-height: 48px; }
 .is-compact .study-answer-dock { margin-top: 5px; gap: 4px; }
 .is-compact .study-answer-actions { --study-action-height: 48px; }
-#study-screen.is-keyboard-adjusted:not(.is-compact) .study-reading { padding-block: calc(12px - var(--study-keyboard-compression)); }
-#study-screen.is-keyboard-adjusted:not(.is-compact) .study-reading-head h1 { margin-bottom: calc(9px - var(--study-keyboard-compression) * .7); }
-#study-screen.is-keyboard-adjusted:not(.is-compact) :is(.study-reading-nav button, #hint-current-button) { min-height: calc(44px - var(--study-keyboard-compression) * 1.7); }
-#study-screen.is-keyboard-adjusted:not(.is-compact) .study-answer-dock { margin-top: calc(12px - var(--study-keyboard-compression)); }
 #study-screen .study-reading-head:has(#hint-current-button:not([hidden])) h1 { margin-bottom: 0; }
 
 #cloze-explanation-dialog > .dialog-panel {
