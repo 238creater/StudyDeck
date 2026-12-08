@@ -50,15 +50,18 @@ body {
 body.standalone-display {
   --app-top-inset: calc(env(safe-area-inset-top, 0px) + 10px);
   --app-bottom-inset: max(env(safe-area-inset-bottom, 0px), 28px);
+  --app-status-background-height: max(12px, var(--app-top-inset));
 }
 
-/* Cover scrolling content under the iOS status bar with the active screen's canvas color. */
-body.standalone-display::before {
-  content: "";
+.app-status-background { display: none; }
+
+/* WebKit uses the opaque fixed element at the top edge for the status bar fill. */
+body.standalone-display > .app-status-background {
+  display: block;
   position: fixed;
   inset: 0 0 auto;
   z-index: 20;
-  height: var(--app-top-inset);
+  height: var(--app-status-background-height);
   background-color: var(--app-chrome-color);
   pointer-events: none;
 }
@@ -4196,7 +4199,7 @@ body.challenge-active .weakness-summary-tabs .secondary-button.is-selected {
 body.standalone-display .toast-stack {
   top: var(--app-top-inset);
   padding-top: 12px;
-  clip-path: inset(0 0 -36px);
+  clip-path: inset(calc(var(--app-status-background-height) - var(--app-top-inset)) 0 -36px);
 }
 
 .toast {

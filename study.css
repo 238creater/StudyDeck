@@ -34,6 +34,14 @@ body.study-active:has(#study-screen[data-answer-mode="written"]) {
   min-height: 100dvh;
 }
 
+:root:has(body.standalone-display.study-active #study-screen[data-answer-mode="written"]) {
+  overscroll-behavior-y: none;
+}
+
+body.standalone-display.study-active:has(#study-screen[data-answer-mode="written"]) {
+  --app-status-background-height: calc(var(--app-top-inset) + 12px);
+}
+
 body.study-active .app-shell {
   width: 100%;
   margin: 0;
@@ -86,7 +94,7 @@ body.challenge-active #study-screen.is-active {
 }
 
 body.standalone-display #study-screen[data-answer-mode="written"] {
-  --study-top-inset: calc(var(--app-top-inset) + 12px);
+  --study-top-inset: var(--app-status-background-height);
   --study-bottom-inset: calc(var(--app-bottom-inset) + 8px);
 }
 
