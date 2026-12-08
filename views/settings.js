@@ -59,10 +59,9 @@ wordDeckViews.settings = `
       <div class="preference-list">
         <div id="choice-candidate-panel">
           ${renderDetailCheckbox("choice-candidate-all-toggle", "選択肢を単語帳全体から作る",
-            "オンでも問題は選択範囲内から出題します。同じ品詞を優先し、候補が足りない場合だけ別の品詞で補います。")}
-          <div id="supplement-choices-panel">
-            ${renderDetailCheckbox("supplement-choices-toggle", "候補不足時に単語帳全体から補充", "出題範囲内で誤答が3つそろわない場合に、単語帳の他の範囲から補います。")}
-          </div>
+            "オンでは最初から単語帳全体を候補にします。オフでは出題範囲を優先し、誤答が足りないときだけ範囲外から補います。問題はどちらも選んだ範囲から出題します。")}
+          ${renderDetailCheckbox("representative-choice-toggle", "4択で代表の答えを表示",
+            "オンでは登録順で最初の答えを表示します。オフでは出題ごとに登録された答えの中から1つ選びます。")}
         </div>
         ${renderDetailCheckbox("show-cloze-japanese-toggle", "穴埋め問題で日本語訳を表示",
           "オフにすると、学習中は英文穴埋めだけを表示します。")}

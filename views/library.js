@@ -69,7 +69,7 @@ Lesson1-副詞,slowly,ゆっくり,副詞</code></pre>
       <section class="csv-help-section" aria-labelledby="word-csv-options-title">
         <h3 id="word-csv-options-title">選択肢と解説</h3>
         <p>英語・汎用どちらの単語帳でも、<code>explanation</code> に解説、<code>choices</code> と <code>reverse_choices</code> に順方向・逆方向の選択肢を書けます。選択肢は <code>/</code> で区切ります。列を省略した場合も、単語帳から誤答候補を探します。</p>
-        <p>4択には問題ごとに異なる誤答が3つ必要です。別の行にある答えでも、表示された問題文の正解になるものは誤答から外れます。候補が足りないときは、範囲を広げるか、詳細設定の「候補不足時に単語帳全体から補充」を使えます。記述は1件から学習できます。</p>
+        <p>4択には問題ごとに異なる誤答が3つ必要です。別の行にある答えでも、表示された問題文の正解になるものは誤答から外れます。出題範囲内で候補が足りないときは、単語帳の他の範囲から自動で補います。記述は1件から学習できます。</p>
       </section>
       <section class="csv-help-section" aria-labelledby="csv-answer-format-title">
         <h3 id="csv-answer-format-title">複数の正解と表記違い</h3>
@@ -78,6 +78,7 @@ Lesson1-副詞,slowly,ゆっくり,副詞</code></pre>
           <dt><code>|</code> で区切る</dt><dd><code>岐阜県|岐阜</code> のように同じ正解の表記を登録します。先頭が標準表示で、どの表記でも正解です。</dd>
           <dt><code>;</code> で区切る</dt><dd><code>プレトリア;ケープタウン;ブルームフォンテーン</code> のように別々の正解を登録します。「記述で必須の正解をすべて回答」をオンにすると、そのカードに登録した各正解が必要です。</dd>
         </dl>
+        <p>単語帳の4択・記述で出題側に複数の意味がある場合、すべての意味を問題カードに表示します。4択の正解カードに表示する答えは1つです。詳細設定の「4択で代表の答えを表示」をオフにすると、出題ごとに登録された答えから1つ選びます。</p>
         <p>記号そのものを登録するときは <code>\\;</code>、<code>\\|</code>、バックスラッシュは <code>\\\\</code> と書きます。</p>
       </section>
       <section class="csv-help-section" aria-labelledby="cloze-csv-title">

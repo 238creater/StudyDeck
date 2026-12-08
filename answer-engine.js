@@ -62,6 +62,11 @@ function createAnswerIndex(deck, edits, languages) {
       const index = bySide[side];
       const answers = entry[sides.find((other) => other !== side)];
       for (const group of entry[side]) {
+        if (group.keys.length > 1) {
+          const root = index.root(group.keys[0]);
+          if (!index.variantKeys.has(root)) index.variantKeys.set(root, new Set());
+          for (const key of group.keys) index.variantKeys.get(root).add(key);
+        }
         for (const key of group.keys) {
           if (!index.answers.has(key)) index.answers.set(key, new Set());
           for (const answer of answers) index.answers.get(key).add(answer);
@@ -69,7 +74,7 @@ function createAnswerIndex(deck, edits, languages) {
       }
     }
   }
-  return { bySide, entries };
+  return { bySide, entries, deckWords: deck.words, deckChoiceBanks: new Map() };
 }
 
 function createAnswerSide(language) {
@@ -89,6 +94,8 @@ function createAnswerSide(language) {
     normalize,
     root,
     answers: new Map(),
+    variantKeys: new Map(),
+    answersByRoot: new Map(),
     register(labels) {
       const keys = [...new Set(labels.map(normalize))];
       const first = root(keys[0]);
@@ -101,12 +108,56 @@ function createAnswerSide(language) {
   };
 }
 
+function getDistinctAnswerLabels(groups) {
+  const seen = new Set();
+  const labels = [];
+  for (const group of groups) {
+    const key = group.keys[0];
+    if (seen.has(key)) continue;
+    seen.add(key);
+    labels.push(group.labels[0]);
+  }
+  return labels;
+}
+
+function getMatchingAnswerGroups(index, promptSide, answerSide, labels) {
+  const prompts = index.bySide[promptSide];
+  const keys = labels.map(prompts.normalize);
+  if (keys.length === 1) return prompts.answers.get(keys[0]) ?? [];
+
+  const side = index.bySide[answerSide];
+  const postings = keys.map((key) => {
+    const promptRoot = prompts.root(key);
+    if (!prompts.answersByRoot.has(promptRoot)) {
+      const byRoot = new Map();
+      for (const variant of prompts.variantKeys.get(promptRoot) ?? [key]) {
+        for (const group of prompts.answers.get(variant) ?? []) {
+          const root = side.root(group.keys[0]);
+          if (!byRoot.has(root)) byRoot.set(root, new Set());
+          byRoot.get(root).add(group);
+        }
+      }
+      prompts.answersByRoot.set(promptRoot, byRoot);
+    }
+    return prompts.answersByRoot.get(promptRoot);
+  }).sort((a, b) => a.size - b.size);
+  const matches = new Set();
+  // An answer must be registered for every displayed label, even across rows.
+  for (const root of postings[0].keys()) {
+    if (!postings.every((posting) => posting.has(root))) continue;
+    for (const posting of postings) {
+      for (const group of posting.get(root)) matches.add(group);
+    }
+  }
+  return matches;
+}
+
 function getQuestionAnswerInfo(index, promptSide, answerSide, prompt, required) {
   const side = index.bySide[answerSide];
-  const prompts = index.bySide[promptSide];
   const accepted = new Map();
   const groups = new Map();
-  const matches = prompts.answers.get(prompts.normalize(prompt)) ?? [];
+  const labels = typeof prompt === "string" ? [prompt] : prompt;
+  const matches = getMatchingAnswerGroups(index, promptSide, answerSide, labels);
   for (const group of new Set([...required, ...matches])) {
     const key = side.root(group.keys[0]);
     if (!groups.has(key)) groups.set(key, []);
@@ -140,6 +191,8 @@ function gradeAnswerEntries(info, values, requireAll) {
 }
 
 function createChoiceBank(index, side, words) {
+  const cache = words === index.deckWords ? index.deckChoiceBanks : null;
+  if (cache?.has(side)) return cache.get(side);
   const bank = new Map();
   const byPart = new Map();
   const aliases = index.bySide[side];
@@ -153,13 +206,16 @@ function createChoiceBank(index, side, words) {
       }
     }
   }
-  return { bank, entries: [...bank], byPart: new Map([...byPart].map(([part, labels]) => [part, [...labels]])) };
+  const choices = { bank, entries: [...bank], byPart: new Map([...byPart].map(([part, labels]) => [part, [...labels]])) };
+  cache?.set(side, choices);
+  return choices;
 }
 
 function createQuestionPlan(index, words, primaryWords, fallbackWords, mode) {
   const cloze = mode.deckKind === "cloze";
   const promptSide = cloze || mode.fromTerm ? "term" : "meaning";
   const answerSide = cloze ? "answer" : mode.fromTerm ? "meaning" : "term";
+  const promptIndex = index.bySide[promptSide];
   const side = index.bySide[answerSide];
   const choice = mode.type === "choice";
   const primary = choice && !cloze ? createChoiceBank(index, answerSide, primaryWords) : null;
@@ -168,28 +224,29 @@ function createQuestionPlan(index, words, primaryWords, fallbackWords, mode) {
   const byPrompt = new Map();
   const possible = new Map();
   for (const word of words) {
-    const entry = index.entries.get(word.entryId);
-    const prompts = entry[promptSide].filter((group) => {
-      if (!choice) return true;
-      const normalized = index.bySide[promptSide].normalize(group.labels[0]);
-      const source = cloze || mode.fromTerm ? word.choices : word.reverseChoices;
-      // The valid-answer set is shared by every row with this prompt.
-      if (!byPrompt.has(normalized)) {
-        const answers = index.bySide[promptSide].answers.get(normalized);
-        const excluded = new Set([...answers].map((item) => side.root(item.keys[0])));
-        let count = largestBank?.size ?? 0;
-        if (largestBank && count < excluded.size + 3) {
-          for (const key of excluded) if (largestBank.has(key)) count -= 1;
-        }
-        byPrompt.set(normalized, { excluded, count });
+    const labels = getDistinctAnswerLabels(index.entries.get(word.entryId)[promptSide]);
+    if (!labels.length) continue;
+    if (!choice) {
+      possible.set(word.entryId, labels);
+      continue;
+    }
+    const key = JSON.stringify(labels.map(promptIndex.normalize).sort());
+    if (!byPrompt.has(key)) {
+      const answers = getMatchingAnswerGroups(index, promptSide, answerSide, labels);
+      const excluded = new Set([...answers].map((item) => side.root(item.keys[0])));
+      let count = largestBank?.size ?? 0;
+      if (largestBank && count < excluded.size + 3) {
+        for (const answer of excluded) if (largestBank.has(answer)) count -= 1;
       }
-      const { excluded, count } = byPrompt.get(normalized);
-      if (count >= 3 || !source?.length) return count >= 3;
-      const extra = new Set(source.map((label) => side.root(side.normalize(label))));
-      for (const key of extra) if (excluded.has(key) || largestBank?.has(key)) extra.delete(key);
-      return count + extra.size >= 3;
-    });
-    if (prompts.length) possible.set(word.entryId, prompts);
+      byPrompt.set(key, { excluded, count });
+    }
+    const { excluded, count } = byPrompt.get(key);
+    const source = cloze || mode.fromTerm ? word.choices : word.reverseChoices;
+    const extra = count < 3 && source?.length
+      ? new Set(source.map((label) => side.root(side.normalize(label))))
+      : null;
+    for (const answer of extra ?? []) if (excluded.has(answer) || largestBank?.has(answer)) extra.delete(answer);
+    if (count + (extra?.size ?? 0) >= 3) possible.set(word.entryId, labels);
   }
   return { index, promptSide, answerSide, primary, fallback, possible, pool: words.filter((word) => possible.has(word.entryId)) };
 }

@@ -1,14 +1,18 @@
-function buildQuestion(word, mode, plan = session.plan) {
+function buildQuestion(word, mode, plan, { representativeChoice = true } = {}) {
   const cloze = mode.deckKind === "cloze";
-  const prompt = pickRandom(plan.possible.get(word.entryId)).labels[0];
+  const prompts = plan.possible.get(word.entryId);
+  const prompt = prompts.join(" ・ ");
   const required = plan.index.entries.get(word.entryId)[plan.answerSide];
-  const answerInfo = getQuestionAnswerInfo(plan.index, plan.promptSide, plan.answerSide, prompt, required);
-  const answer = required[0].labels[0];
+  const answerInfo = getQuestionAnswerInfo(plan.index, plan.promptSide, plan.answerSide, prompts, required);
   const choice = mode.type === "choice";
+  const answer = choice && !cloze && !representativeChoice
+    ? pickRandom(getDistinctAnswerLabels(required))
+    : required[0].labels[0];
   return {
     word,
     kind: cloze ? "cloze" : "word",
     prompt,
+    hasMultiplePrompts: prompts.length > 1,
     promptJa: cloze ? formatJapanese(word) : "",
     answer,
     answerLabel: choice ? answer : required.map((group) => group.labels[0]).join(" / "),

@@ -166,11 +166,11 @@ const normalizedDeckCache = new WeakMap();
 const deckStudyCache = new WeakMap();
 const emptyAnswerEdits = Object.freeze({});
 const defaultDeckOptions = {
-  fieldNames: null, supplementChoices: false, requireAll: false,
+  fieldNames: null, representativeChoice: true, requireAll: false,
   showOtherAnswers: true, showVariants: true, showExplanation: true, expandAnswerDetails: false,
 };
 const deckOptionToggles = {
-  "supplement-choices-toggle": "supplementChoices",
+  "representative-choice-toggle": "representativeChoice",
   "require-all-answers-toggle": "requireAll",
   "show-other-answers-toggle": "showOtherAnswers",
   "show-answer-variants-toggle": "showVariants",
@@ -2002,7 +2002,6 @@ function renderDeckAnswerSettings(deck) {
   for (const [id, option] of Object.entries(deckOptionToggles)) {
     document.getElementById(id).checked = options[option];
   }
-  document.querySelector("#supplement-choices-panel").hidden = setup.choiceCandidateScope === CHOICE_CANDIDATE_SCOPE_DECK;
 }
 
 function animateDeckFieldDisclosure(form) {
@@ -2638,6 +2637,7 @@ function startStudy() {
   }
   const questionOrder = setup.questionOrder || "random";
   const questions = makeQuestionList(pool, count, deck.id, questionOrder);
+  const { representativeChoice, requireAll } = getDeckOptions(deck);
   session = {
     deck,
     pool,
@@ -2646,8 +2646,8 @@ function startStudy() {
     count,
     questionOrder,
     choiceCandidateScope: normalizeChoiceCandidateScope(setup.choiceCandidateScope),
-    supplementChoices: getDeckOptions(deck).supplementChoices,
-    requireAll: getDeckOptions(deck).requireAll,
+    representativeChoice,
+    requireAll,
     questions,
     index: 0,
     correct: 0,
@@ -2702,9 +2702,7 @@ function updateStartState(deck) {
   } else if (!canStart) {
     startNote.textContent = isClozeDeck(deck)
       ? "4択候補に不備がある問題があります。CSVの choices と answer を確認してください。"
-      : setup.choiceCandidateScope === CHOICE_CANDIDATE_SCOPE_DECK
-        ? "単語帳全体に4択を作れる候補が足りません。CSVの単語や意味の重複を確認してください。"
-        : "4択を作れる候補が足りません。範囲を広げるか、詳細設定で選択肢を単語帳全体から作ってください。";
+      : "4択に必要な誤答が3つそろう問題がありません。出題範囲やCSVの内容を確認するか、記述モードを選んでください。";
     startNote.className = "start-note is-warning";
   } else if (count === "endless") {
     startNote.textContent = `${selectedCount}${unit}を一周ずつ${orderText}出題します。`;
@@ -2754,10 +2752,10 @@ function getDeckStudyData(deck) {
   return data;
 }
 
-function makeDeckQuestionPlan(deck, mode, words, range, scope, supplement) {
-  const global = scope === CHOICE_CANDIDATE_SCOPE_DECK;
-  const primary = global ? deck.words : range;
-  const fallback = !global && supplement && mode.type === "choice" && !isClozeDeck(deck) ? deck.words : null;
+function makeDeckQuestionPlan(deck, mode, words, range, scope) {
+  const useWholeDeck = scope === CHOICE_CANDIDATE_SCOPE_DECK || range.length === deck.words.length;
+  const primary = useWholeDeck ? deck.words : range;
+  const fallback = !useWholeDeck && mode.type === "choice" && !isClozeDeck(deck) ? deck.words : null;
   const plan = createQuestionPlan(getDeckStudyData(deck).index, words, primary, fallback, mode);
   plan.requestedCount = words.length;
   return plan;
@@ -2765,13 +2763,12 @@ function makeDeckQuestionPlan(deck, mode, words, range, scope, supplement) {
 
 function getHomeQuestionPlan(deck, mode) {
   const { plans } = getDeckStudyData(deck);
-  const { supplementChoices } = getDeckOptions(deck);
   const review = hasReviewSourceSelected() ? getWordPool(deck.words) : null;
-  const key = JSON.stringify([mode.id, setup.choiceCandidateScope, supplementChoices,
+  const key = JSON.stringify([mode.id, setup.choiceCandidateScope,
     [...setup.groups].sort(), review?.map(getWordKey)]);
   if (plans.has(key)) return plans.get(key);
   const range = getRangePool(deck.words);
-  const plan = makeDeckQuestionPlan(deck, mode, review ?? range, range, setup.choiceCandidateScope, supplementChoices);
+  const plan = makeDeckQuestionPlan(deck, mode, review ?? range, range, setup.choiceCandidateScope);
   if (plans.size >= 8) plans.delete(plans.keys().next().value);
   plans.set(key, plan);
   return plan;
@@ -2819,7 +2816,7 @@ function renderQuestion() {
   stopQuestionTimer({ resetState: true });
   const mode = getAvailableModes(session.deck).find((item) => item.id === session.mode) || getSelectedMode();
   const word = session.count === "endless" ? getEndlessWord() : session.questions[session.index];
-  const question = buildQuestion(word, mode, session.plan);
+  const question = buildQuestion(word, mode, session.plan, session);
   question.requireAll = session.requireAll && question.answerInfo.mandatory.length > 1;
   const settings = getAppSettings();
   const passage = question.kind === "cloze";
@@ -2830,7 +2827,9 @@ function renderQuestion() {
   session.locked = false;
   screens.study.dataset.layout = passage ? "passage" : "word";
   screens.study.dataset.answerMode = written ? "written" : "choice";
-  studyTitle.textContent = mode.instruction;
+  studyTitle.textContent = question.hasMultiplePrompts
+    ? `すべてに当てはまる答えを${written ? "入力" : "選択"}してください`
+    : mode.instruction;
   studyModeLabel.textContent = `${passage ? "文章" : "単語"} · ${written ? "記述" : "4択"}`;
   studyFeedback.clear();
   feedback.textContent = "";
@@ -4470,7 +4469,7 @@ function saveCurrentStudyProgress() {
       setupCount: setup.count,
       questionOrder: session.questionOrder || "random",
       choiceCandidateScope: normalizeChoiceCandidateScope(session.choiceCandidateScope),
-      supplementChoices: session.supplementChoices,
+      representativeChoice: session.representativeChoice,
       requireAll: session.requireAll,
       timeLimit: session.timeLimit,
       groups: [...(setup.groups || [])],
@@ -4529,8 +4528,8 @@ function continueSavedStudy() {
   const groups = Array.isArray(progress.groups) ? progress.groups : getStudyGroups(deck.words).map((group) => group.id);
   const rangeSet = new Set(groups);
   const scope = normalizeChoiceCandidateScope(progress.choiceCandidateScope ?? getAppSettings().choiceCandidateScope);
-  const supplementChoices = progress.supplementChoices ?? getDeckOptions(deck).supplementChoices;
-  const plan = makeDeckQuestionPlan(deck, mode, pool, deck.words.filter((word) => rangeSet.has(word.lesson)), scope, supplementChoices);
+  const range = deck.words.filter((word) => rangeSet.has(word.lesson));
+  const plan = makeDeckQuestionPlan(deck, mode, pool, range, scope);
   if (questions.slice(index).some((word) => !plan.possible.has(word.entryId))) {
     showToast("前回の続きに4択を作れない問題があります。進捗は保存されています。", "error");
     return;
@@ -4550,6 +4549,7 @@ function continueSavedStudy() {
   setup.bookmarkedOnly = false;
   setup.challenge = false;
 
+  const options = getDeckOptions(deck);
   session = {
     deck,
     pool,
@@ -4558,8 +4558,8 @@ function continueSavedStudy() {
     count: progress.count,
     questionOrder: progress.questionOrder || "random",
     choiceCandidateScope: setup.choiceCandidateScope,
-    supplementChoices,
-    requireAll: progress.requireAll ?? getDeckOptions(deck).requireAll,
+    representativeChoice: progress.representativeChoice ?? options.representativeChoice,
+    requireAll: progress.requireAll ?? options.requireAll,
     questions,
     index,
     correct: Number(progress.correct || 0),
